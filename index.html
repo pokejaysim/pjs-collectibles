@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PJS Collectibles Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --border: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --gradient-1: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            --gradient-2: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            --gradient-3: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .logo-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .logo-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-muted);
+            font-weight: 500;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-card-hover);
+            color: var(--text);
+        }
+
+        .nav-item.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-item .icon {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-section {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            padding: 16px 16px 8px;
+        }
+
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: var(--bg);
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: auto;
+        }
+
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .sync-dot.syncing { background: var(--warning); animation: pulse 1s infinite; }
+        .sync-dot.error { background: var(--danger); }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            margin-left: 260px;
+            padding: 24px;
+            max-width: 1400px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .stat-card .label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .stat-card .value.success { color: var(--success); }
+        .stat-card .value.warning { color: var(--warning); }
+        .stat-card .value.danger { color: var(--danger); }
+
+        .stat-card .sub {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .stat-card.gradient-1 {
+            background: var(--gradient-1);
+            border: none;
+        }
+
+        .stat-card.gradient-2 {
+            background: var(--gradient-2);
+            border: none;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover { transform: translateY(-2px); }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        .btn-secondary {
+            background: var(--bg-card-hover);
+            color: var(--text);
+        }
+
+        .btn-danger {
+            background: rgba(239,68,68,0.2);
+            color: var(--danger);
+        }
+
+        .btn-success {
+            background: rgba(34,197,94,0.2);
+            color: var(--success);
+        }
+
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .input-prefix {
+            position: relative;
+        }
+
+        .input-prefix span {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .input-prefix input {
+            padding-left: 30px;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+        }
+
+        th:hover { color: var(--text); }
+
+        td { font-size: 0.9rem; }
+
+        tr:hover td { background: var(--bg-card-hover); }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-success { background: rgba(34,197,94,0.2); color: var(--success); }
+        .badge-warning { background: rgba(245,158,11,0.2); color: var(--warning); }
+        .badge-danger { background: rgba(239,68,68,0.2); color: var(--danger); }
+        .badge-primary { background: rgba(99,102,241,0.2); color: var(--primary); }
+        .badge-muted { background: var(--bg-card-hover); color: var(--text-muted); }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            color: var(--text-muted);
+        }
+
+        /* Filter chips */
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-chip:hover { border-color: var(--primary); color: var(--text); }
+        .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Heatmap */
+        .heatmap-container {
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+
+        .calendar-grid {
+            display: flex;
+            gap: 3px;
+        }
+
+        .calendar-month { flex-shrink: 0; }
+
+        .calendar-month-label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        .calendar-weeks {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .calendar-week {
+            display: flex;
+            gap: 2px;
+        }
+
+        .calendar-day {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .calendar-day:hover { transform: scale(1.4); box-shadow: 0 0 10px rgba(99,102,241,0.5); }
+        .calendar-day.empty { visibility: hidden; }
+        .calendar-day.today { outline: 2px solid var(--danger); outline-offset: 1px; }
+        .calendar-day.heat-0 { background: var(--bg-card-hover); }
+        .calendar-day.heat-1 { background: rgba(99,102,241,0.2); }
+        .calendar-day.heat-2 { background: rgba(99,102,241,0.35); }
+        .calendar-day.heat-3 { background: rgba(99,102,241,0.5); }
+        .calendar-day.heat-4 { background: rgba(99,102,241,0.65); }
+        .calendar-day.heat-5 { background: rgba(99,102,241,0.8); }
+        .calendar-day.heat-6 { background: var(--primary); }
+        .calendar-day.heat-7 { background: var(--primary-dark); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 60px 20px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 520px;
+            border: 1px solid var(--border);
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal-body { padding: 20px; }
+
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        /* Profit preview */
+        .profit-preview {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+            border: 2px dashed var(--border);
+        }
+
+        .profit-preview-title {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .profit-preview-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .profit-preview-value.positive { color: var(--success); }
+        .profit-preview-value.negative { color: var(--danger); }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+            opacity: 0.4;
+        }
+
+        .empty-state h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        /* Quick actions on dashboard */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .quick-action {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .quick-action:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .quick-action .icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .quick-action .icon.purple { background: rgba(99,102,241,0.2); }
+        .quick-action .icon.green { background: rgba(34,197,94,0.2); }
+        .quick-action .icon.orange { background: rgba(245,158,11,0.2); }
+
+        .quick-action .text { font-weight: 600; }
+        .quick-action .sub { font-size: 0.8rem; color: var(--text-muted); }
+
+        /* Recent activity */
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .activity-item:last-child { border-bottom: none; }
+
+        .activity-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .activity-icon.sale { background: rgba(34,197,94,0.2); }
+        .activity-icon.psa { background: rgba(99,102,241,0.2); }
+
+        .activity-info { flex: 1; }
+        .activity-title { font-weight: 500; font-size: 0.9rem; }
+        .activity-sub { font-size: 0.8rem; color: var(--text-muted); }
+        .activity-value { font-weight: 600; text-align: right; }
+
+        /* Period selector */
+        .period-selector {
+            display: flex;
+            gap: 6px;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: 10px;
+        }
+
+        .period-btn {
+            padding: 8px 14px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .period-btn:hover { color: var(--text); }
+        .period-btn.active { background: var(--primary); color: white; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 70px;
+                padding: 12px;
+            }
+
+            .logo-text, .logo-sub, .nav-item span:not(.icon), .nav-section, .sync-status span:not(.sync-dot) {
+                display: none;
+            }
+
+            .nav-item {
+                justify-content: center;
+                padding: 12px;
+            }
+
+            .main {
+                margin-left: 70px;
+            }
+
+            .sync-status {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .form-row, .form-row-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">📦</div>
+            <div>
+                <div class="logo-text">PJS Collectibles</div>
+                <div class="logo-sub">Business Dashboard</div>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <button class="nav-item active" data-page="dashboard">
+                <span class="icon">🏠</span>
+                <span>Dashboard</span>
+            </button>
+
+            <div class="nav-section">Grading</div>
+            <button class="nav-item" data-page="psa">
+                <span class="icon">📦</span>
+                <span>PSA Pipeline</span>
+            </button>
+
+            <div class="nav-section">Sales</div>
+            <button class="nav-item" data-page="ebay">
+                <span class="icon">💰</span>
+                <span>eBay Sales</span>
+            </button>
+
+            <div class="nav-section">Tools</div>
+            <button class="nav-item" data-page="settings">
+                <span class="icon">⚙️</span>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <div class="sync-status">
+            <span class="sync-dot" id="sync-dot"></span>
+            <span id="sync-text">Synced</span>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Dashboard Page -->
+        <div class="page active" id="page-dashboard">
+            <div class="page-header">
+                <h1 class="page-title">Dashboard</h1>
+                <p class="page-subtitle">Your collectibles business at a glance</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card gradient-1">
+                    <div class="label">💰 Total Profit (All Time)</div>
+                    <div class="value" id="dash-total-profit">$0</div>
+                    <div class="sub" id="dash-total-sales-count">0 sales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">📦 Cards at PSA</div>
+                    <div class="value" id="dash-cards-at-psa">0</div>
+                    <div class="sub" id="dash-psa-submissions">0 submissions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">⏰ Returning Soon</div>
+                    <div class="value warning" id="dash-returning-soon">0</div>
+                    <div class="sub">Next 30 days</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">📈 This Month Profit</div>
+                    <div class="value success" id="dash-month-profit">$0</div>
+                    <div class="sub" id="dash-month-sales">0 sales</div>
+                </div>
+            </div>
+
+            <div class="quick-actions">
+                <div class="quick-action" onclick="showPage('psa'); openPsaModal();">
+                    <div class="icon purple">📦</div>
+                    <div>
+                        <div class="text">Add PSA Submission</div>
+                        <div class="sub">Track new grading order</div>
+                    </div>
+                </div>
+                <div class="quick-action" onclick="showPage('ebay'); openSaleModal();">
+                    <div class="icon green">💵</div>
+                    <div>
+                        <div class="text">Log Sale</div>
+                        <div class="sub">Record eBay sale</div>
+                    </div>
+                </div>
+                <div class="quick-action" onclick="exportAllData()">
+                    <div class="icon orange">📊</div>
+                    <div>
+                        <div class="text">Export Data</div>
+                        <div class="sub">Download full backup</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">📈 Recent Sales</div>
+                        <button class="btn btn-sm btn-secondary" onclick="showPage('ebay')">View All</button>
+                    </div>
+                    <div class="card-body" id="recent-sales">
+                        <div class="empty-state" style="padding: 30px;">
+                            <p>No recent sales</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">📦 PSA Returns Due</div>
+                        <button class="btn btn-sm btn-secondary" onclick="showPage('psa')">View All</button>
+                    </div>
+                    <div class="card-body" id="psa-due-soon">
+                        <div class="empty-state" style="padding: 30px;">
+                            <p>No submissions due soon</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PSA Pipeline Page -->
+        <div class="page" id="page-psa">
+            <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 class="page-title">PSA Pipeline</h1>
+                    <p class="page-subtitle">Track your card grading submissions</p>
+                </div>
+                <button class="btn btn-primary" onclick="openPsaModal()">+ Add Submission</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="label">📦 Total Cards</div>
+                    <div class="value" id="psa-stat-total">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">⏳ In Progress</div>
+                    <div class="value" id="psa-stat-pending">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">⏰ Due 30 Days</div>
+                    <div class="value warning" id="psa-stat-due30">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">💰 Grading Cost</div>
+                    <div class="value" id="psa-stat-cost">$0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🗓️ Pipeline Heatmap</div>
+                    <div class="period-selector">
+                        <button class="period-btn" onclick="heatmapPrev()">←</button>
+                        <span id="heatmap-year" style="min-width: 60px; text-align: center; font-weight: 600;">2026</span>
+                        <button class="period-btn" onclick="heatmapNext()">→</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="heatmap-container">
+                        <div class="calendar-grid" id="psa-heatmap"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📋 Submissions</div>
+                    <select class="btn btn-secondary btn-sm" id="psa-sort" onchange="renderPsaTable()" style="border: none; cursor: pointer;">
+                        <option value="expected-asc">Due Soon</option>
+                        <option value="date-desc">Newest First</option>
+                        <option value="status">By Status</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Submission</th>
+                                <th>Submitted</th>
+                                <th>Expected</th>
+                                <th>Cards</th>
+                                <th>Status</th>
+                                <th>Cost</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="psa-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- eBay Sales Page -->
+        <div class="page" id="page-ebay">
+            <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 class="page-title">eBay Sales</h1>
+                    <p class="page-subtitle">Track your sales and profits</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" onclick="exportSalesCSV()">📊 Export CSV</button>
+                    <button class="btn btn-primary" onclick="openSaleModal()">+ Add Sale</button>
+                </div>
+            </div>
+
+            <div class="period-selector" style="margin-bottom: 20px;">
+                <button class="period-btn active" data-period="all" onclick="setSalesPeriod('all')">All Time</button>
+                <button class="period-btn" data-period="year" onclick="setSalesPeriod('year')">This Year</button>
+                <button class="period-btn" data-period="month" onclick="setSalesPeriod('month')">This Month</button>
+                <button class="period-btn" data-period="week" onclick="setSalesPeriod('week')">This Week</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="label">💵 Total Sales</div>
+                    <div class="value" id="ebay-stat-sales">$0</div>
+                    <div class="sub" id="ebay-stat-sales-sub">0 items</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">📈 Total Profit</div>
+                    <div class="value success" id="ebay-stat-profit">$0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">🏷️ Total Fees</div>
+                    <div class="value" id="ebay-stat-fees">$0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">📊 Avg Margin</div>
+                    <div class="value" id="ebay-stat-margin">0%</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                    </svg>
+                    <input type="text" id="ebay-search" placeholder="Search sales..." oninput="renderSalesTable()">
+                </div>
+            </div>
+
+            <div class="filter-bar" id="ebay-category-filter"></div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">💰 Sales History</div>
+                    <span id="ebay-sales-count" style="color: var(--text-muted); font-size: 0.85rem;">0 sales</span>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Item</th>
+                                <th>Category</th>
+                                <th>Sale Price</th>
+                                <th>Cost</th>
+                                <th>Fees</th>
+                                <th>Profit</th>
+                                <th>Margin</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ebay-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page" id="page-settings">
+            <div class="page-header">
+                <h1 class="page-title">Settings</h1>
+                <p class="page-subtitle">Configure your dashboard</p>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">💵 eBay Settings</div>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Default eBay Fee %</label>
+                        <input type="number" id="settings-fee" value="13.25" step="0.1" onchange="saveSettings()">
+                        <small style="color: var(--text-muted);">Applied to new sales. Current eBay rate is ~13.25%</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📁 Sale Categories</div>
+                </div>
+                <div class="card-body">
+                    <div id="settings-categories"></div>
+                    <div style="display: flex; gap: 10px; margin-top: 12px;">
+                        <input type="text" id="new-category-input" placeholder="New category name" style="flex: 1;">
+                        <button class="btn btn-primary" onclick="addCategory()">Add</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">💾 Data Management</div>
+                </div>
+                <div class="card-body">
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="exportAllData()">📤 Export All Data (JSON)</button>
+                        <label class="btn btn-secondary" style="cursor: pointer;">
+                            📥 Import Data
+                            <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importAllData(event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- PSA Modal -->
+<div class="modal-overlay" id="psa-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="psa-modal-title">Add Submission</h2>
+            <button class="modal-close" onclick="closePsaModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="psa-id">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Submission ID *</label>
+                    <input type="text" id="psa-submission-id" placeholder="PSA-2026-001">
+                </div>
+                <div class="form-group">
+                    <label>Date Submitted *</label>
+                    <input type="date" id="psa-date-submitted">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Business Days</label>
+                    <input type="number" id="psa-turnaround" value="65" min="1">
+                </div>
+                <div class="form-group">
+                    <label>OR Expected Return</label>
+                    <input type="date" id="psa-expected-return">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label># Cards *</label>
+                    <input type="number" id="psa-num-cards" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="psa-status">
+                        <option value="submitted">Submitted</option>
+                        <option value="in-grading">In Grading</option>
+                        <option value="shipped-back">Shipped Back</option>
+                        <option value="received">Received</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Grading Cost ($)</label>
+                    <input type="number" id="psa-grading-cost" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Actual Return Date</label>
+                    <input type="date" id="psa-actual-return">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <input type="text" id="psa-notes" placeholder="Optional notes...">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-danger" id="psa-delete-btn" style="display:none; margin-right:auto;" onclick="deletePsaSubmission()">Delete</button>
+            <button class="btn btn-secondary" onclick="closePsaModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="savePsaSubmission()">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Sale Modal -->
+<div class="modal-overlay" id="sale-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="sale-modal-title">Add Sale</h2>
+            <button class="modal-close" onclick="closeSaleModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="sale-id">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Sale Date *</label>
+                    <input type="date" id="sale-date">
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="sale-category"></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Item Description *</label>
+                <input type="text" id="sale-item" placeholder="e.g., Charizard VMAX PSA 10">
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label>Sale Price *</label>
+                    <div class="input-prefix">
+                        <span>$</span>
+                        <input type="number" id="sale-price" step="0.01" min="0" oninput="updateSalePreview()">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Shipping Charged</label>
+                    <div class="input-prefix">
+                        <span>$</span>
+                        <input type="number" id="sale-shipping-charged" step="0.01" min="0" value="0" oninput="updateSalePreview()">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Item Cost</label>
+                    <div class="input-prefix">
+                        <span>$</span>
+                        <input type="number" id="sale-cost" step="0.01" min="0" oninput="updateSalePreview()">
+                    </div>
+                </div>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label>eBay Fee %</label>
+                    <input type="number" id="sale-ebay-fee" step="0.1" value="13.25" oninput="updateSalePreview()">
+                </div>
+                <div class="form-group">
+                    <label>Shipping Cost</label>
+                    <div class="input-prefix">
+                        <span>$</span>
+                        <input type="number" id="sale-shipping-cost" step="0.01" min="0" value="0" oninput="updateSalePreview()">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Other Fees</label>
+                    <div class="input-prefix">
+                        <span>$</span>
+                        <input type="number" id="sale-other-fees" step="0.01" min="0" value="0" oninput="updateSalePreview()">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <input type="text" id="sale-notes" placeholder="Optional notes...">
+            </div>
+            <div class="profit-preview">
+                <div class="profit-preview-title">Estimated Profit</div>
+                <div class="profit-preview-value positive" id="sale-profit-preview">$0.00</div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-danger" id="sale-delete-btn" style="display:none; margin-right:auto;" onclick="deleteSale()">Delete</button>
+            <button class="btn btn-secondary" onclick="closeSaleModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveSale()">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════════════════════════
+firebase.initializeApp({
+    apiKey: "AIzaSyDtU3Vyn54GRCwTUVlRqH6ehVqQ7TUEFqc",
+    authDomain: "pjs-apps.firebaseapp.com",
+    projectId: "pjs-apps",
+    storageBucket: "pjs-apps.firebasestorage.app",
+    messagingSenderId: "315953304498",
+    appId: "1:315953304498:web:pjs2026"
+});
+const db = firebase.firestore();
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let psaSubmissions = [];
+let ebaySales = [];
+let categories = JSON.parse(localStorage.getItem('pjs_categories')) || ['Pokémon', 'Sports Cards', 'Other'];
+let defaultFee = parseFloat(localStorage.getItem('pjs_default_fee')) || 13.25;
+let salesPeriod = 'all';
+let salesCategory = 'All';
+let heatmapYear = new Date().getFullYear();
+
+// Sync status
+const syncDot = document.getElementById('sync-dot');
+const syncText = document.getElementById('sync-text');
+function setSynced() { syncDot.className = 'sync-dot'; syncText.textContent = 'Synced'; }
+function setSyncing() { syncDot.className = 'sync-dot syncing'; syncText.textContent = 'Syncing...'; }
+function setError() { syncDot.className = 'sync-dot error'; syncText.textContent = 'Error'; }
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+        const page = item.dataset.page;
+        showPage(page);
+    });
+});
+
+function showPage(page) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(`page-${page}`).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FIRESTORE LISTENERS
+// ═══════════════════════════════════════════════════════════════
+db.collection('psa_submissions').orderBy('dateSubmitted', 'desc').onSnapshot(snap => {
+    psaSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+    setSynced();
+}, err => { console.error(err); setError(); });
+
+db.collection('ebay_sales').orderBy('date', 'desc').onSnapshot(snap => {
+    ebaySales = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+    setSynced();
+}, err => { console.error(err); setError(); });
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════════
+function renderAll() {
+    renderDashboard();
+    renderPsaStats();
+    renderPsaHeatmap();
+    renderPsaTable();
+    renderSalesStats();
+    renderSalesTable();
+    renderCategoryFilter();
+    renderSettings();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard() {
+    // Total profit
+    const totalProfit = ebaySales.reduce((sum, s) => sum + calcProfit(s), 0);
+    document.getElementById('dash-total-profit').textContent = '$' + totalProfit.toFixed(2);
+    document.getElementById('dash-total-sales-count').textContent = ebaySales.length + ' sales';
+
+    // Cards at PSA
+    const activePsa = psaSubmissions.filter(s => s.status !== 'received');
+    const cardsAtPsa = activePsa.reduce((sum, s) => sum + (s.numCards || 0), 0);
+    document.getElementById('dash-cards-at-psa').textContent = cardsAtPsa;
+    document.getElementById('dash-psa-submissions').textContent = activePsa.length + ' submissions';
+
+    // Returning soon (30 days)
+    const today = new Date().toISOString().split('T')[0];
+    const in30 = addDays(today, 30);
+    const returningSoon = activePsa.filter(s => s.expectedReturn && s.expectedReturn <= in30 && s.expectedReturn >= today);
+    const cardsSoon = returningSoon.reduce((sum, s) => sum + (s.numCards || 0), 0);
+    document.getElementById('dash-returning-soon').textContent = cardsSoon;
+
+    // This month profit
+    const now = new Date();
+    const monthSales = ebaySales.filter(s => {
+        const d = new Date(s.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    });
+    const monthProfit = monthSales.reduce((sum, s) => sum + calcProfit(s), 0);
+    document.getElementById('dash-month-profit').textContent = '$' + monthProfit.toFixed(2);
+    document.getElementById('dash-month-sales').textContent = monthSales.length + ' sales';
+
+    // Recent sales
+    const recentSales = ebaySales.slice(0, 5);
+    if (recentSales.length === 0) {
+        document.getElementById('recent-sales').innerHTML = '<div class="empty-state" style="padding:30px;"><p>No recent sales</p></div>';
+    } else {
+        document.getElementById('recent-sales').innerHTML = recentSales.map(s => `
+            <div class="activity-item">
+                <div class="activity-icon sale">💵</div>
+                <div class="activity-info">
+                    <div class="activity-title">${s.item}</div>
+                    <div class="activity-sub">${formatDate(s.date)}</div>
+                </div>
+                <div class="activity-value" style="color: var(--success);">+$${calcProfit(s).toFixed(2)}</div>
+            </div>
+        `).join('');
+    }
+
+    // PSA due soon
+    const dueSoon = activePsa.filter(s => s.expectedReturn && s.expectedReturn <= in30).slice(0, 5);
+    if (dueSoon.length === 0) {
+        document.getElementById('psa-due-soon').innerHTML = '<div class="empty-state" style="padding:30px;"><p>No submissions due soon</p></div>';
+    } else {
+        document.getElementById('psa-due-soon').innerHTML = dueSoon.map(s => {
+            const days = daysBetween(today, s.expectedReturn);
+            return `
+                <div class="activity-item">
+                    <div class="activity-icon psa">📦</div>
+                    <div class="activity-info">
+                        <div class="activity-title">${s.submissionId}</div>
+                        <div class="activity-sub">${s.numCards} cards</div>
+                    </div>
+                    <div class="activity-value ${days <= 7 ? 'style="color:var(--warning);"' : ''}">${days}d</div>
+                </div>
+            `;
+        }).join('');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PSA PIPELINE
+// ═══════════════════════════════════════════════════════════════
+function renderPsaStats() {
+    const active = psaSubmissions.filter(s => s.status !== 'received');
+    const totalCards = active.reduce((sum, s) => sum + (s.numCards || 0), 0);
+    const pending = psaSubmissions.filter(s => s.status === 'submitted' || s.status === 'in-grading').length;
+    const today = new Date().toISOString().split('T')[0];
+    const in30 = addDays(today, 30);
+    const due30 = active.filter(s => s.expectedReturn && s.expectedReturn <= in30 && s.expectedReturn >= today).reduce((sum, s) => sum + (s.numCards || 0), 0);
+    const totalCost = active.reduce((sum, s) => sum + (s.gradingCost || 0), 0);
+
+    document.getElementById('psa-stat-total').textContent = totalCards;
+    document.getElementById('psa-stat-pending').textContent = pending;
+    document.getElementById('psa-stat-due30').textContent = due30;
+    document.getElementById('psa-stat-cost').textContent = '$' + totalCost.toFixed(0);
+}
+
+function renderPsaHeatmap() {
+    document.getElementById('heatmap-year').textContent = heatmapYear;
+    const activeMap = {};
+    psaSubmissions.filter(s => s.status !== 'received').forEach(s => {
+        if (!s.dateSubmitted || !s.expectedReturn) return;
+        const start = new Date(s.dateSubmitted + 'T00:00:00');
+        const end = new Date(s.expectedReturn + 'T00:00:00');
+        const cur = new Date(start);
+        while (cur <= end) {
+            const ds = cur.toISOString().split('T')[0];
+            if (!activeMap[ds]) activeMap[ds] = [];
+            activeMap[ds].push(s);
+            cur.setDate(cur.getDate() + 1);
+        }
+    });
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    let html = '';
+    for (let month = 0; month < 12; month++) {
+        const monthName = new Date(heatmapYear, month, 1).toLocaleDateString('en-US', { month: 'short' });
+        const firstDay = new Date(heatmapYear, month, 1);
+        const lastDay = new Date(heatmapYear, month + 1, 0);
+        const daysInMonth = lastDay.getDate();
+        const startDow = firstDay.getDay();
+
+        html += `<div class="calendar-month"><div class="calendar-month-label">${monthName}</div><div class="calendar-weeks">`;
+        let dayCounter = 1;
+        for (let week = 0; week < 6; week++) {
+            if (dayCounter > daysInMonth) break;
+            html += `<div class="calendar-week">`;
+            for (let dow = 0; dow < 7; dow++) {
+                if (week === 0 && dow < startDow) { html += `<div class="calendar-day empty"></div>`; continue; }
+                if (dayCounter > daysInMonth) { html += `<div class="calendar-day empty"></div>`; continue; }
+                const ds = `${heatmapYear}-${String(month+1).padStart(2,'0')}-${String(dayCounter).padStart(2,'0')}`;
+                const count = activeMap[ds] ? activeMap[ds].length : 0;
+                const heat = Math.min(count, 7);
+                let cls = `calendar-day heat-${heat}`;
+                if (ds === todayStr) cls += ' today';
+                html += `<div class="${cls}" title="${ds}: ${count} active"></div>`;
+                dayCounter++;
+            }
+            html += `</div>`;
+        }
+        html += `</div></div>`;
+    }
+    document.getElementById('psa-heatmap').innerHTML = html;
+}
+
+function heatmapPrev() { heatmapYear--; renderPsaHeatmap(); }
+function heatmapNext() { heatmapYear++; renderPsaHeatmap(); }
+
+function renderPsaTable() {
+    const sort = document.getElementById('psa-sort').value;
+    let sorted = [...psaSubmissions];
+    const today = new Date().toISOString().split('T')[0];
+
+    sorted.sort((a, b) => {
+        switch(sort) {
+            case 'expected-asc': return (a.expectedReturn || '9999') < (b.expectedReturn || '9999') ? -1 : 1;
+            case 'date-desc': return (b.dateSubmitted || '') < (a.dateSubmitted || '') ? -1 : 1;
+            case 'status':
+                const order = ['submitted','in-grading','shipped-back','received'];
+                return order.indexOf(a.status) - order.indexOf(b.status);
+            default: return 0;
+        }
+    });
+
+    if (sorted.length === 0) {
+        document.getElementById('psa-table-body').innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">📦</div><h3>No submissions yet</h3><p>Add your first PSA submission</p></div></td></tr>';
+        return;
+    }
+
+    document.getElementById('psa-table-body').innerHTML = sorted.map(s => {
+        const days = s.expectedReturn ? daysBetween(today, s.expectedReturn) : null;
+        const statusLabel = { submitted: 'Submitted', 'in-grading': 'In Grading', 'shipped-back': 'Shipped Back', received: 'Received' }[s.status] || s.status;
+        const statusClass = s.status === 'received' ? 'muted' : s.status === 'shipped-back' ? 'success' : s.status === 'in-grading' ? 'warning' : 'primary';
+        let daysHtml = '';
+        if (s.status !== 'received' && days !== null) {
+            const daysClass = days <= 0 ? 'danger' : days <= 14 ? 'warning' : '';
+            daysHtml = `<span class="badge badge-${daysClass || 'muted'}">${days <= 0 ? 'Due!' : days + 'd'}</span>`;
+        }
+        return `
+            <tr style="cursor:pointer;" onclick="openPsaModal('${s.id}')">
+                <td><strong>${s.submissionId}</strong></td>
+                <td>${formatDate(s.dateSubmitted)}</td>
+                <td>${formatDate(s.expectedReturn)} ${daysHtml}</td>
+                <td>${s.numCards}</td>
+                <td><span class="badge badge-${statusClass}">${statusLabel}</span></td>
+                <td>${s.gradingCost ? '$' + s.gradingCost.toFixed(0) : '—'}</td>
+                <td><button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); openPsaModal('${s.id}')">Edit</button></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openPsaModal(id = null) {
+    const modal = document.getElementById('psa-modal');
+    if (id) {
+        const s = psaSubmissions.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('psa-modal-title').textContent = 'Edit Submission';
+        document.getElementById('psa-delete-btn').style.display = 'block';
+        document.getElementById('psa-id').value = id;
+        document.getElementById('psa-submission-id').value = s.submissionId;
+        document.getElementById('psa-date-submitted').value = s.dateSubmitted;
+        document.getElementById('psa-turnaround').value = '';
+        document.getElementById('psa-expected-return').value = s.expectedReturn;
+        document.getElementById('psa-num-cards').value = s.numCards;
+        document.getElementById('psa-status').value = s.status;
+        document.getElementById('psa-grading-cost').value = s.gradingCost || '';
+        document.getElementById('psa-actual-return').value = s.actualReturn || '';
+        document.getElementById('psa-notes').value = s.notes || '';
+    } else {
+        document.getElementById('psa-modal-title').textContent = 'Add Submission';
+        document.getElementById('psa-delete-btn').style.display = 'none';
+        document.getElementById('psa-id').value = '';
+        document.getElementById('psa-submission-id').value = '';
+        document.getElementById('psa-date-submitted').value = new Date().toISOString().split('T')[0];
+        document.getElementById('psa-turnaround').value = '65';
+        document.getElementById('psa-expected-return').value = '';
+        document.getElementById('psa-num-cards').value = '1';
+        document.getElementById('psa-status').value = 'submitted';
+        document.getElementById('psa-grading-cost').value = '';
+        document.getElementById('psa-actual-return').value = '';
+        document.getElementById('psa-notes').value = '';
+    }
+    modal.classList.add('active');
+}
+
+function closePsaModal() { document.getElementById('psa-modal').classList.remove('active'); }
+
+async function savePsaSubmission() {
+    const id = document.getElementById('psa-id').value;
+    const submissionId = document.getElementById('psa-submission-id').value.trim();
+    const dateSubmitted = document.getElementById('psa-date-submitted').value;
+    const turnaround = document.getElementById('psa-turnaround').value;
+    let expectedReturn = document.getElementById('psa-expected-return').value;
+
+    if (!submissionId || !dateSubmitted) { alert('Please enter submission ID and date'); return; }
+    if (!expectedReturn && turnaround) expectedReturn = addBusinessDays(dateSubmitted, parseInt(turnaround));
+    if (!expectedReturn) expectedReturn = addBusinessDays(dateSubmitted, 65);
+
+    const data = {
+        submissionId,
+        dateSubmitted,
+        expectedReturn,
+        numCards: parseInt(document.getElementById('psa-num-cards').value) || 1,
+        status: document.getElementById('psa-status').value,
+        gradingCost: parseFloat(document.getElementById('psa-grading-cost').value) || null,
+        actualReturn: document.getElementById('psa-actual-return').value || null,
+        notes: document.getElementById('psa-notes').value,
+        updatedAt: new Date().toISOString()
+    };
+
+    setSyncing();
+    if (id) {
+        await db.collection('psa_submissions').doc(id).update(data);
+    } else {
+        data.createdAt = new Date().toISOString();
+        await db.collection('psa_submissions').add(data);
+    }
+    closePsaModal();
+}
+
+async function deletePsaSubmission() {
+    const id = document.getElementById('psa-id').value;
+    if (!id || !confirm('Delete this submission?')) return;
+    setSyncing();
+    await db.collection('psa_submissions').doc(id).delete();
+    closePsaModal();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EBAY SALES
+// ═══════════════════════════════════════════════════════════════
+function setSalesPeriod(period) {
+    salesPeriod = period;
+    document.querySelectorAll('.period-selector .period-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.period-btn[data-period="${period}"]`).classList.add('active');
+    renderSalesStats();
+    renderSalesTable();
+}
+
+function getFilteredSales() {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let filtered = ebaySales;
+
+    if (salesPeriod !== 'all') {
+        filtered = filtered.filter(s => {
+            const d = new Date(s.date);
+            switch(salesPeriod) {
+                case 'week': return d >= new Date(today.getTime() - 7*24*60*60*1000);
+                case 'month': return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                case 'year': return d.getFullYear() === now.getFullYear();
+                default: return true;
+            }
+        });
+    }
+
+    if (salesCategory !== 'All') {
+        filtered = filtered.filter(s => s.category === salesCategory);
+    }
+
+    const search = document.getElementById('ebay-search').value.toLowerCase();
+    if (search) {
+        filtered = filtered.filter(s => s.item.toLowerCase().includes(search));
+    }
+
+    return filtered;
+}
+
+function calcProfit(s) {
+    const revenue = (s.salePrice || 0) + (s.shippingCharged || 0);
+    const ebayFee = revenue * ((s.ebayFeePct || 13.25) / 100);
+    const fees = ebayFee + (s.shippingCost || 0) + (s.otherFees || 0);
+    return revenue - fees - (s.cost || 0);
+}
+
+function calcMargin(s) {
+    const revenue = (s.salePrice || 0) + (s.shippingCharged || 0);
+    if (revenue === 0) return 0;
+    return (calcProfit(s) / revenue) * 100;
+}
+
+function calcFees(s) {
+    const revenue = (s.salePrice || 0) + (s.shippingCharged || 0);
+    return revenue * ((s.ebayFeePct || 13.25) / 100) + (s.shippingCost || 0) + (s.otherFees || 0);
+}
+
+function renderSalesStats() {
+    const filtered = getFilteredSales();
+    const totalSales = filtered.reduce((sum, s) => sum + (s.salePrice || 0) + (s.shippingCharged || 0), 0);
+    const totalProfit = filtered.reduce((sum, s) => sum + calcProfit(s), 0);
+    const totalFees = filtered.reduce((sum, s) => sum + calcFees(s), 0);
+    const avgMargin = filtered.length > 0 ? filtered.reduce((sum, s) => sum + calcMargin(s), 0) / filtered.length : 0;
+
+    document.getElementById('ebay-stat-sales').textContent = '$' + totalSales.toFixed(2);
+    document.getElementById('ebay-stat-sales-sub').textContent = filtered.length + ' items';
+    document.getElementById('ebay-stat-profit').textContent = (totalProfit >= 0 ? '+' : '') + '$' + totalProfit.toFixed(2);
+    document.getElementById('ebay-stat-profit').className = 'value ' + (totalProfit >= 0 ? 'success' : 'danger');
+    document.getElementById('ebay-stat-fees').textContent = '$' + totalFees.toFixed(2);
+    document.getElementById('ebay-stat-margin').textContent = avgMargin.toFixed(1) + '%';
+}
+
+function renderCategoryFilter() {
+    const cats = ['All', ...new Set(ebaySales.map(s => s.category).filter(Boolean))];
+    document.getElementById('ebay-category-filter').innerHTML = cats.map(c =>
+        `<button class="filter-chip ${c === salesCategory ? 'active' : ''}" onclick="salesCategory='${c}'; renderSalesStats(); renderSalesTable(); renderCategoryFilter();">${c}</button>`
+    ).join('');
+}
+
+function renderSalesTable() {
+    const filtered = getFilteredSales();
+    document.getElementById('ebay-sales-count').textContent = filtered.length + ' sale' + (filtered.length !== 1 ? 's' : '');
+
+    if (filtered.length === 0) {
+        document.getElementById('ebay-table-body').innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="icon">💰</div><h3>No sales found</h3><p>Log your first sale</p></div></td></tr>';
+        return;
+    }
+
+    document.getElementById('ebay-table-body').innerHTML = filtered.map(s => {
+        const profit = calcProfit(s);
+        const margin = calcMargin(s);
+        const fees = calcFees(s);
+        const profitClass = profit >= 0 ? 'success' : 'danger';
+        const marginClass = margin >= 30 ? 'success' : margin >= 15 ? 'warning' : 'danger';
+
+        return `
+            <tr style="cursor:pointer;" onclick="openSaleModal('${s.id}')">
+                <td>${formatDate(s.date)}</td>
+                <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong>${s.item}</strong></td>
+                <td><span class="badge badge-primary">${s.category || 'Other'}</span></td>
+                <td>$${(s.salePrice || 0).toFixed(2)}</td>
+                <td>$${(s.cost || 0).toFixed(2)}</td>
+                <td>$${fees.toFixed(2)}</td>
+                <td><span class="badge badge-${profitClass}">${profit >= 0 ? '+' : ''}$${profit.toFixed(2)}</span></td>
+                <td><span class="badge badge-${marginClass}">${margin.toFixed(1)}%</span></td>
+                <td><button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); openSaleModal('${s.id}')">Edit</button></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openSaleModal(id = null) {
+    document.getElementById('sale-category').innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    if (id) {
+        const s = ebaySales.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('sale-modal-title').textContent = 'Edit Sale';
+        document.getElementById('sale-delete-btn').style.display = 'block';
+        document.getElementById('sale-id').value = id;
+        document.getElementById('sale-date').value = s.date;
+        document.getElementById('sale-category').value = s.category || categories[0];
+        document.getElementById('sale-item').value = s.item;
+        document.getElementById('sale-price').value = s.salePrice || '';
+        document.getElementById('sale-shipping-charged').value = s.shippingCharged || 0;
+        document.getElementById('sale-cost').value = s.cost || '';
+        document.getElementById('sale-ebay-fee').value = s.ebayFeePct || defaultFee;
+        document.getElementById('sale-shipping-cost').value = s.shippingCost || 0;
+        document.getElementById('sale-other-fees').value = s.otherFees || 0;
+        document.getElementById('sale-notes').value = s.notes || '';
+    } else {
+        document.getElementById('sale-modal-title').textContent = 'Add Sale';
+        document.getElementById('sale-delete-btn').style.display = 'none';
+        document.getElementById('sale-id').value = '';
+        document.getElementById('sale-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('sale-category').value = categories[0];
+        document.getElementById('sale-item').value = '';
+        document.getElementById('sale-price').value = '';
+        document.getElementById('sale-shipping-charged').value = 0;
+        document.getElementById('sale-cost').value = '';
+        document.getElementById('sale-ebay-fee').value = defaultFee;
+        document.getElementById('sale-shipping-cost').value = 0;
+        document.getElementById('sale-other-fees').value = 0;
+        document.getElementById('sale-notes').value = '';
+    }
+    updateSalePreview();
+    document.getElementById('sale-modal').classList.add('active');
+}
+
+function closeSaleModal() { document.getElementById('sale-modal').classList.remove('active'); }
+
+function updateSalePreview() {
+    const price = parseFloat(document.getElementById('sale-price').value) || 0;
+    const shipCharged = parseFloat(document.getElementById('sale-shipping-charged').value) || 0;
+    const cost = parseFloat(document.getElementById('sale-cost').value) || 0;
+    const feePct = parseFloat(document.getElementById('sale-ebay-fee').value) || 0;
+    const shipCost = parseFloat(document.getElementById('sale-shipping-cost').value) || 0;
+    const otherFees = parseFloat(document.getElementById('sale-other-fees').value) || 0;
+
+    const revenue = price + shipCharged;
+    const fees = revenue * (feePct / 100) + shipCost + otherFees;
+    const profit = revenue - fees - cost;
+
+    const el = document.getElementById('sale-profit-preview');
+    el.textContent = (profit >= 0 ? '+' : '') + '$' + profit.toFixed(2);
+    el.className = 'profit-preview-value ' + (profit >= 0 ? 'positive' : 'negative');
+}
+
+async function saveSale() {
+    const id = document.getElementById('sale-id').value;
+    const item = document.getElementById('sale-item').value.trim();
+    const date = document.getElementById('sale-date').value;
+    if (!item || !date) { alert('Please enter item and date'); return; }
+
+    const data = {
+        date,
+        item,
+        category: document.getElementById('sale-category').value,
+        salePrice: parseFloat(document.getElementById('sale-price').value) || 0,
+        shippingCharged: parseFloat(document.getElementById('sale-shipping-charged').value) || 0,
+        cost: parseFloat(document.getElementById('sale-cost').value) || 0,
+        ebayFeePct: parseFloat(document.getElementById('sale-ebay-fee').value) || defaultFee,
+        shippingCost: parseFloat(document.getElementById('sale-shipping-cost').value) || 0,
+        otherFees: parseFloat(document.getElementById('sale-other-fees').value) || 0,
+        notes: document.getElementById('sale-notes').value,
+        updatedAt: new Date().toISOString()
+    };
+
+    setSyncing();
+    if (id) {
+        await db.collection('ebay_sales').doc(id).update(data);
+    } else {
+        data.createdAt = new Date().toISOString();
+        await db.collection('ebay_sales').add(data);
+    }
+    closeSaleModal();
+}
+
+async function deleteSale() {
+    const id = document.getElementById('sale-id').value;
+    if (!id || !confirm('Delete this sale?')) return;
+    setSyncing();
+    await db.collection('ebay_sales').doc(id).delete();
+    closeSaleModal();
+}
+
+function exportSalesCSV() {
+    const filtered = getFilteredSales();
+    const headers = ['Date','Item','Category','Sale Price','Shipping Charged','Cost','eBay Fee %','Shipping Cost','Other Fees','Total Fees','Profit','Margin %'];
+    const rows = filtered.map(s => [s.date, `"${s.item}"`, s.category||'', (s.salePrice||0).toFixed(2), (s.shippingCharged||0).toFixed(2), (s.cost||0).toFixed(2), s.ebayFeePct||defaultFee, (s.shippingCost||0).toFixed(2), (s.otherFees||0).toFixed(2), calcFees(s).toFixed(2), calcProfit(s).toFixed(2), calcMargin(s).toFixed(1)]);
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    downloadFile(csv, `pjs-sales-${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════════
+function renderSettings() {
+    document.getElementById('settings-fee').value = defaultFee;
+    document.getElementById('settings-categories').innerHTML = categories.map((c, i) => `
+        <div style="display:flex; gap:10px; margin-bottom:8px; align-items:center;">
+            <input type="text" value="${c}" onchange="categories[${i}]=this.value; saveSettings();" style="flex:1;">
+            ${categories.length > 1 ? `<button class="btn btn-sm btn-danger" onclick="categories.splice(${i},1); saveSettings(); renderSettings();">×</button>` : ''}
+        </div>
+    `).join('');
+}
+
+function addCategory() {
+    const input = document.getElementById('new-category-input');
+    const val = input.value.trim();
+    if (val && !categories.includes(val)) {
+        categories.push(val);
+        input.value = '';
+        saveSettings();
+        renderSettings();
+    }
+}
+
+function saveSettings() {
+    defaultFee = parseFloat(document.getElementById('settings-fee').value) || 13.25;
+    localStorage.setItem('pjs_default_fee', defaultFee);
+    localStorage.setItem('pjs_categories', JSON.stringify(categories));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════════════
+function exportAllData() {
+    const data = {
+        version: 1,
+        exportDate: new Date().toISOString(),
+        psaSubmissions,
+        ebaySales,
+        categories,
+        defaultFee
+    };
+    downloadFile(JSON.stringify(data, null, 2), `pjs-collectibles-backup-${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+}
+
+async function importAllData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (!confirm(`Import ${data.psaSubmissions?.length || 0} PSA submissions and ${data.ebaySales?.length || 0} sales?`)) return;
+            setSyncing();
+            const batch = db.batch();
+            (data.psaSubmissions || []).forEach(s => { const { id, ...rest } = s; batch.set(db.collection('psa_submissions').doc(), { ...rest, importedAt: new Date().toISOString() }); });
+            (data.ebaySales || []).forEach(s => { const { id, ...rest } = s; batch.set(db.collection('ebay_sales').doc(), { ...rest, importedAt: new Date().toISOString() }); });
+            await batch.commit();
+            if (data.categories) { categories = data.categories; localStorage.setItem('pjs_categories', JSON.stringify(categories)); }
+            if (data.defaultFee) { defaultFee = data.defaultFee; localStorage.setItem('pjs_default_fee', defaultFee); }
+            alert('Import complete!');
+        } catch (err) { alert('Import failed: ' + err.message); }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+function downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════
+function formatDate(d) {
+    if (!d) return '—';
+    return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function addDays(dateStr, days) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+}
+
+function addBusinessDays(dateStr, days) {
+    const d = new Date(dateStr + 'T00:00:00');
+    let added = 0;
+    while (added < days) {
+        d.setDate(d.getDate() + 1);
+        if (d.getDay() !== 0 && d.getDay() !== 6) added++;
+    }
+    return d.toISOString().split('T')[0];
+}
+
+function daysBetween(d1, d2) {
+    return Math.ceil((new Date(d2 + 'T00:00:00') - new Date(d1 + 'T00:00:00')) / (1000*60*60*24));
+}
+</script>
+</body>
+</html>
